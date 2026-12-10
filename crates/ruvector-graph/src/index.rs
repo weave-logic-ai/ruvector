@@ -276,6 +276,15 @@ impl AdjacencyIndex {
         }
     }
 
+    /// Drop a node's adjacency entries once all of its edges have been removed.
+    ///
+    /// [`Self::remove_edge`] leaves an empty set behind for each endpoint; this
+    /// releases them when the node itself is deleted.
+    pub fn forget_node(&self, node_id: &NodeId) {
+        self.outgoing.remove(node_id);
+        self.incoming.remove(node_id);
+    }
+
     /// Get all outgoing edges from a node
     pub fn get_outgoing_edges(&self, node_id: &NodeId) -> Vec<EdgeId> {
         self.outgoing

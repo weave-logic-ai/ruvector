@@ -285,6 +285,33 @@ impl GraphStorage {
         Ok(deleted)
     }
 
+    /// Delete a node and the given edges in one transaction.
+    ///
+    /// Either both tables change or neither does, so a crash cannot leave
+    /// edges that point at a node that is gone.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the transaction cannot be opened, written or committed.
+    pub(crate) fn delete_node_with_edges(
+        &self,
+        id: &str,
+        edge_ids: &[impl AsRef<str>],
+    ) -> Result<bool> {
+        let write_txn = self.db().begin_write()?;
+        let deleted;
+        {
+            let mut edges = write_txn.open_table(EDGES_TABLE)?;
+            for edge_id in edge_ids {
+                edges.remove(edge_id.as_ref())?;
+            }
+            let mut nodes = write_txn.open_table(NODES_TABLE)?;
+            deleted = nodes.remove(id)?.is_some();
+        }
+        write_txn.commit()?;
+        Ok(deleted)
+    }
+
     /// Get all node IDs
     pub fn all_node_ids(&self) -> Result<Vec<NodeId>> {
         let read_txn = self.db().begin_read()?;

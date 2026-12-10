@@ -153,7 +153,10 @@ impl GraphDB {
         self.label_index.get_nodes_by_label(label)
     }
 
-    /// Delete a node
+    /// Delete a node.
+    ///
+    /// Edges attached to the node are left in place. Use
+    /// [`Self::detach_delete_node`] to remove them with it.
     pub fn delete_node(&self, id: impl AsRef<str>) -> Result<bool> {
         if let Some((_, node)) = self.nodes.remove(id.as_ref()) {
             // Update indexes
@@ -170,6 +173,54 @@ impl GraphDB {
         } else {
             Ok(false)
         }
+    }
+
+    /// Delete a node together with every edge that starts or ends at it.
+    ///
+    /// Unlike [`Self::delete_node`], which removes only the node, this leaves no
+    /// edge pointing at a missing node and drops the node's adjacency entries.
+    /// With storage enabled the node and its edges are removed in one
+    /// transaction before any in-memory state changes. Hyperedges that contain
+    /// the node are not touched; use [`Self::delete_hyperedges_by_node`] first
+    /// if they should go too.
+    ///
+    /// Returns `false` when no node has this id.
+    ///
+    /// The incident edges are read before the delete, so callers must not add
+    /// edges to this node from another thread while it runs.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the storage transaction fails; memory is then unchanged.
+    pub fn detach_delete_node(&self, id: impl AsRef<str>) -> Result<bool> {
+        let id = id.as_ref();
+        if !self.nodes.contains_key(id) {
+            return Ok(false);
+        }
+
+        let node_id: NodeId = id.to_string();
+        // A self-loop is listed under both directions; keep one copy of each edge.
+        let mut edge_ids = self.adjacency_index.get_all_edges(&node_id);
+        edge_ids.sort_unstable();
+        edge_ids.dedup();
+
+        #[cfg(feature = "storage")]
+        if let Some(storage) = &self.storage {
+            storage.delete_node_with_edges(id, &edge_ids)?;
+        }
+
+        for edge_id in &edge_ids {
+            if let Some((_, edge)) = self.edges.remove(edge_id) {
+                self.edge_type_index.remove_edge(&edge);
+                self.adjacency_index.remove_edge(&edge);
+            }
+        }
+        self.adjacency_index.forget_node(&node_id);
+        if let Some((_, node)) = self.nodes.remove(id) {
+            self.label_index.remove_node(&node);
+            self.property_index.remove_node(&node);
+        }
+        Ok(true)
     }
 
     /// Atomically update an existing node.
