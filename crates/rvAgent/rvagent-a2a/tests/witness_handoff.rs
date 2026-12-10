@@ -18,7 +18,14 @@ use ed25519_dalek::SigningKey;
 use rand_core::OsRng;
 
 fn agent() -> AgentID {
-    agent_id_from_pubkey(&SigningKey::generate(&mut OsRng).verifying_key())
+    agent_id_from_pubkey(
+        &SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        })
+        .verifying_key(),
+    )
 }
 
 /// Build a JSON-RPC `tasks/send` envelope whose `message.parts` embed a

@@ -50,7 +50,7 @@ reqwest = { version = "0.12", features = ["json", "native-tls-vendored"], defaul
 # Crypto
 sha2 = "0.10"
 sha3 = "0.10"
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = { version = "3", features = ["rand_core"] }
 subtle = "2.6"
 rand = "0.8"
 

@@ -498,7 +498,11 @@ mod custom_key {
 
     #[test]
     fn test_with_custom_key() {
-        let custom_key = SigningKey::generate(&mut OsRng);
+        let custom_key = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
         let state = PermitState::with_key(custom_key);
 
         let token = create_test_token("test", 0);

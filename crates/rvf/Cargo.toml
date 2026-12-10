@@ -58,7 +58,7 @@ serde = { version = "1", default-features = false, features = ["derive"] }
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
 crc32c = "0.6"
 sha3 = "0.10"
-ed25519-dalek = "2"
+ed25519-dalek = "3"
 rand = "0.8"
 tempfile = "3"
 

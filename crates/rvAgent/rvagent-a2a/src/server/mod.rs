@@ -197,7 +197,11 @@ impl A2aServer {
         let (ed_key, card, card_bytes) = {
             use base64::Engine;
             use rand_core::OsRng;
-            let sk = ed25519_dalek::SigningKey::generate(&mut OsRng);
+            let sk = ed25519_dalek::SigningKey::from_bytes(&{
+                let mut seed = [0u8; 32];
+                rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+                seed
+            });
             let pubkey_b64 =
                 base64::engine::general_purpose::STANDARD.encode(sk.verifying_key().to_bytes());
 

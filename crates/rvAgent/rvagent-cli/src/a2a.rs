@@ -229,7 +229,11 @@ fn load_or_generate_key(generate_key_ack: bool) -> Result<SigningKey> {
     }
 
     use rand_core::OsRng;
-    Ok(SigningKey::generate(&mut OsRng))
+    Ok(SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    }))
 }
 
 /// Build a minimal signed `AgentCard`. Skills advertised: `echo` (the

@@ -32,7 +32,7 @@ tower-http = { version = "0.6", features = ["cors", "trace", "limit"] }
 reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
 
 # Crypto + identity (r2)
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = { version = "3", features = ["rand_core"] }
 sha3 = "0.10"
 # OsRng for Ed25519 webhook keypair generation (feature = "ed25519-webhooks").
 rand_core = { version = "0.6", features = ["getrandom"] }

@@ -20,7 +20,7 @@ rvf-runtime = { version = "0.5.1", path = "../rvf-runtime" }
 rvf-types = { version = "0.3.0", path = "../rvf-types" }
 rvf-wire = { version = "0.2.0", path = "../rvf-wire" }
 rvf-crypto = { version = "0.3.0", path = "../rvf-crypto", default-features = false, features = ["ed25519", "fast-sha256"] }
-ed25519-dalek = "2"
+ed25519-dalek = "3"
 bytes = "1"
 futures-util = { version = "0.3", default-features = false }
 tokio = { version = "1", features = ["full"] }

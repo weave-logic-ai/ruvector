@@ -29,7 +29,14 @@ use rand_core::OsRng;
 use serde_json::json;
 
 fn random_agent_id() -> AgentID {
-    agent_id_from_pubkey(&SigningKey::generate(&mut OsRng).verifying_key())
+    agent_id_from_pubkey(
+        &SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        })
+        .verifying_key(),
+    )
 }
 
 fn spec(id: &str) -> TaskSpec {
@@ -121,7 +128,11 @@ async fn remote_executor_matches_local_shape() {
 
     // 2. Build the server: signed AgentCard + InMemoryRunner executor +
     //    unlimited budget.
-    let sk = SigningKey::generate(&mut OsRng);
+    let sk = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let card = signed_card(&sk, &base_url);
     let card_bytes = serde_json::to_vec(&card).expect("card bytes");
     let executor = Arc::new(Executor::Local(Arc::new(InMemoryRunner::new())));

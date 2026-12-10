@@ -799,7 +799,11 @@ fn crypto_benchmarks(c: &mut Criterion) {
     });
 
     // -- ed25519_sign --
-    let key = SigningKey::generate(&mut OsRng);
+    let key = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let header = SegmentHeader::new(0x01, 42);
     let payload = make_random_bytes(4096, 500);
 

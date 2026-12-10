@@ -49,7 +49,11 @@ fn shake256_128_is_prefix_of_256() {
 
 #[test]
 fn sign_and_verify_segment_ed25519() {
-    let key = SigningKey::generate(&mut OsRng);
+    let key = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let header = make_test_header(42);
     let payload = b"segment payload containing vectors";
 
@@ -64,7 +68,11 @@ fn sign_and_verify_segment_ed25519() {
 
 #[test]
 fn verify_fails_on_corrupted_payload() {
-    let key = SigningKey::generate(&mut OsRng);
+    let key = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let header = make_test_header(1);
     let payload = b"original payload";
 
@@ -80,8 +88,16 @@ fn verify_fails_on_corrupted_payload() {
 
 #[test]
 fn verify_fails_on_wrong_key() {
-    let key1 = SigningKey::generate(&mut OsRng);
-    let key2 = SigningKey::generate(&mut OsRng);
+    let key1 = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
+    let key2 = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let header = make_test_header(1);
     let payload = b"payload data";
 
@@ -96,7 +112,11 @@ fn verify_fails_on_wrong_key() {
 
 #[test]
 fn verify_fails_on_tampered_header() {
-    let key = SigningKey::generate(&mut OsRng);
+    let key = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let header = make_test_header(42);
     let payload = b"payload";
 

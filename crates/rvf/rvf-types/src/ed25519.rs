@@ -31,8 +31,12 @@ pub struct Ed25519Keypair {
 impl Ed25519Keypair {
     /// Generate a new random keypair from the provided RNG.
     pub fn generate<R: rand_core::CryptoRngCore>(rng: &mut R) -> Self {
+        // ed25519-dalek 3 takes a rand_core 0.10 RNG; this crate's public API
+        // keeps rand_core 0.6, so draw the seed here and build from bytes.
+        let mut seed = [0u8; SECRET_KEY_SIZE];
+        rng.fill_bytes(&mut seed);
         Self {
-            signing: SigningKey::generate(rng),
+            signing: SigningKey::from_bytes(&seed),
         }
     }
 

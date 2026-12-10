@@ -22,7 +22,7 @@ fast-sha256 = ["dep:sha2"]
 [dependencies]
 rvf-types = { version = "0.3.0", path = "../rvf-types" }
 sha3 = { version = "0.10", default-features = false }
-ed25519-dalek = { version = "2", features = ["rand_core"], optional = true }
+ed25519-dalek = { version = "3", features = ["rand_core"], optional = true }
 sha2 = { version = "0.10", default-features = false, optional = true }
 
 # sha2 0.10 uses x86 SHA-NI through runtime detection, but on aarch64 it only uses

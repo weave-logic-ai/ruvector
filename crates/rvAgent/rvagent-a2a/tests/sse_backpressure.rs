@@ -113,7 +113,11 @@ async fn bounded_channel_drops_oldest_without_blocking_producer() {
     let addr = listener.local_addr().expect("local_addr");
     let base_url = format!("http://{}", addr);
 
-    let sk = SigningKey::generate(&mut OsRng);
+    let sk = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let card = signed_card(&sk, &base_url, "sse-backpressure-test");
     let card_bytes = serde_json::to_vec(&card).expect("card bytes");
 

@@ -112,7 +112,11 @@ async fn sse_stream_receives_submitted_working_x3_completed_in_order() {
 
     // 2. Assemble server with a SlowRunner that'll emit 3 intermediate
     //    `working` events when the dispatcher calls into it.
-    let sk = SigningKey::generate(&mut OsRng);
+    let sk = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let card = signed_card(&sk, &base_url, "sse-stream-test");
     let card_bytes = serde_json::to_vec(&card).expect("card bytes");
     let streams_slot: Arc<OnceCell<StreamsMap>> = Arc::new(OnceCell::new());

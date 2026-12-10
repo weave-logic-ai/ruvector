@@ -79,7 +79,11 @@ pub struct PermitState {
 impl PermitState {
     /// Create new permit state with fresh signing key
     pub fn new() -> Self {
-        let signing_key = SigningKey::generate(&mut OsRng);
+        let signing_key = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
         Self {
             signing_key,
             next_sequence: std::sync::atomic::AtomicU64::new(0),

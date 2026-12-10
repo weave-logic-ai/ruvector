@@ -153,7 +153,11 @@ pub struct Issuer {
 
 impl Issuer {
     pub fn generate() -> Self {
-        let signing_key = SigningKey::generate(&mut OsRng);
+        let signing_key = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
         let verifying_key = signing_key.verifying_key();
         Self {
             signing_key,

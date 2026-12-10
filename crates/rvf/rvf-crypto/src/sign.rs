@@ -116,7 +116,11 @@ mod tests {
 
     #[test]
     fn sign_verify_round_trip() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
         let header = make_test_header();
         let payload = b"test payload data for signing";
 
@@ -128,7 +132,11 @@ mod tests {
 
     #[test]
     fn tampered_payload_fails() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
         let header = make_test_header();
         let payload = b"original payload";
 
@@ -141,7 +149,11 @@ mod tests {
 
     #[test]
     fn tampered_header_fails() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
         let header = make_test_header();
         let payload = b"payload";
 
@@ -155,8 +167,16 @@ mod tests {
 
     #[test]
     fn wrong_key_fails() {
-        let key1 = SigningKey::generate(&mut OsRng);
-        let key2 = SigningKey::generate(&mut OsRng);
+        let key1 = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
+        let key2 = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
         let header = make_test_header();
         let payload = b"payload";
 
@@ -168,7 +188,11 @@ mod tests {
 
     #[test]
     fn sig_algo_is_ed25519() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
         let header = make_test_header();
         let footer = sign_segment(&header, b"x", &key);
         assert_eq!(footer.sig_algo, 0);
@@ -177,7 +201,11 @@ mod tests {
 
     #[test]
     fn footer_length_correct() {
-        let key = SigningKey::generate(&mut OsRng);
+        let key = SigningKey::from_bytes(&{
+            let mut seed = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut seed);
+            seed
+        });
         let header = make_test_header();
         let footer = sign_segment(&header, b"data", &key);
         assert_eq!(

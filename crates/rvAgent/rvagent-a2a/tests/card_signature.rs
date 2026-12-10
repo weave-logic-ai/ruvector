@@ -57,7 +57,11 @@ fn inject_signature(card: &AgentCard, sig: &rvagent_a2a::identity::CardSignature
 
 #[test]
 fn signed_card_verifies_and_returns_matching_agent_id() {
-    let sk = SigningKey::generate(&mut OsRng);
+    let sk = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let card = base_card();
     let sig = sign_card(&card, &sk).expect("sign");
     let signed = inject_signature(&card, &sig);
@@ -68,7 +72,11 @@ fn signed_card_verifies_and_returns_matching_agent_id() {
 
 #[test]
 fn mutated_card_name_fails_verification() {
-    let sk = SigningKey::generate(&mut OsRng);
+    let sk = SigningKey::from_bytes(&{
+        let mut seed = [0u8; 32];
+        rand_core::RngCore::fill_bytes(&mut OsRng, &mut seed);
+        seed
+    });
     let card = base_card();
     let sig = sign_card(&card, &sk).expect("sign");
     let mut signed_value = serde_json::to_value(inject_signature(&card, &sig)).unwrap();

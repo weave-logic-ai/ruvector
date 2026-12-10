@@ -18,7 +18,7 @@ description = "RVForge packaging and verification library: inspection-only RVF r
 rvf-types = { version = "0.3.0", path = "../rvf/rvf-types", features = ["std", "ed25519"] }
 rvf-wire = { version = "0.2.0", path = "../rvf/rvf-wire" }
 rvf-crypto = { version = "0.3.0", path = "../rvf/rvf-crypto" }
-ed25519-dalek = "2"
+ed25519-dalek = "3"
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

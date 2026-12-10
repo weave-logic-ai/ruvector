@@ -59,7 +59,7 @@ dashmap            = "6"
 governor           = { version = "0.7", default-features = false, features = ["std", "quanta"] }
 # ADR-172 §1c iter-107: optional Ed25519 detached signature verification
 # on `--workers-file` manifests. Pure-Rust, no native deps.
-ed25519-dalek      = { version = "2", default-features = false, features = ["std"] }
+ed25519-dalek      = { version = "3", default-features = false }
 # Iter 115: shared mmWave parser. Same source as the ESP32 firmware
 # consumes; the host-side `mmwave-bridge` bin uses it to decode bytes
 # off /dev/ttyUSB* or a synthetic simulator stream.
