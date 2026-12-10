@@ -312,6 +312,46 @@ impl GraphStorage {
         Ok(deleted)
     }
 
+    /// Apply removals and upserts to the nodes and edges tables in one transaction.
+    ///
+    /// The steps run in this order: remove edges, remove nodes, insert nodes,
+    /// insert edges. Either every step is stored or none is. Ids to remove that
+    /// are not stored are ignored.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a record cannot be encoded or the transaction cannot
+    /// be written or committed. Nothing is stored in that case.
+    pub(crate) fn apply_batch(
+        &self,
+        remove_edges: &[EdgeId],
+        remove_nodes: &[NodeId],
+        upsert_nodes: &[Node],
+        upsert_edges: &[Edge],
+    ) -> Result<()> {
+        let write_txn = self.db().begin_write()?;
+        {
+            let mut edges = write_txn.open_table(EDGES_TABLE)?;
+            let mut nodes = write_txn.open_table(NODES_TABLE)?;
+            for id in remove_edges {
+                edges.remove(id.as_str())?;
+            }
+            for id in remove_nodes {
+                nodes.remove(id.as_str())?;
+            }
+            for node in upsert_nodes {
+                let data = bincode::encode_to_vec(node, config::standard())?;
+                nodes.insert(node.id.as_str(), data.as_slice())?;
+            }
+            for edge in upsert_edges {
+                let data = bincode::encode_to_vec(edge, config::standard())?;
+                edges.insert(edge.id.as_str(), data.as_slice())?;
+            }
+        }
+        write_txn.commit()?;
+        Ok(())
+    }
+
     /// Get all node IDs
     pub fn all_node_ids(&self) -> Result<Vec<NodeId>> {
         let read_txn = self.db().begin_read()?;

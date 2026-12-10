@@ -1,5 +1,6 @@
 //! Graph database implementation with concurrent access and indexing
 
+use crate::batch::{BatchSummary, GraphBatch};
 use crate::edge::Edge;
 use crate::error::Result;
 use crate::hyperedge::{Hyperedge, HyperedgeId};
@@ -9,6 +10,7 @@ use crate::node::Node;
 use crate::storage::GraphStorage;
 use crate::types::{EdgeId, NodeId, PropertyValue};
 use dashmap::{mapref::entry::Entry, DashMap};
+use std::collections::HashSet;
 #[cfg(feature = "storage")]
 use std::path::Path;
 use std::sync::Arc;
@@ -173,6 +175,112 @@ impl GraphDB {
         } else {
             Ok(false)
         }
+    }
+
+    /// Apply a [`GraphBatch`] as one unit.
+    ///
+    /// Edges are removed, then nodes are removed with every edge attached to
+    /// them, then nodes and edges are upserted. The batch is checked before
+    /// anything changes: an upserted edge whose endpoint will not exist is an
+    /// error and leaves the graph as it was. With storage enabled every change
+    /// is written in one transaction before the in-memory state changes, so a
+    /// storage error leaves memory untouched and a crash cannot store half a
+    /// batch.
+    ///
+    /// Use it to replace everything that came from one source: remove the old
+    /// nodes, upsert the new nodes and edges, and the edges of unchanged nodes
+    /// that pointed at removed nodes go with them.
+    ///
+    /// Edges attached to a removed node go even when the same node is upserted
+    /// in the batch. To replace a node and keep the edges that point at it,
+    /// upsert it and leave it out of `remove_nodes`; list the edges that should
+    /// go in `remove_edges`. If an id appears twice in the upserts, the last one
+    /// wins and both count in the summary.
+    ///
+    /// The incident edges are read before the change, so callers must not add
+    /// edges to a removed node from another thread while a batch runs, and
+    /// readers on other threads may briefly see part of the in-memory change.
+    /// Hyperedges are not touched.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`GraphError::NodeNotFound`](crate::GraphError::NodeNotFound), naming
+    /// the missing node, when an upserted edge has an endpoint that will not exist, and a storage error when the
+    /// transaction fails.
+    pub fn apply_batch(&self, batch: GraphBatch) -> Result<BatchSummary> {
+        let GraphBatch {
+            remove_edges,
+            remove_nodes,
+            upsert_nodes,
+            upsert_edges,
+        } = batch;
+
+        let removed_nodes: HashSet<&NodeId> = remove_nodes.iter().collect();
+        let upserted_nodes: HashSet<&NodeId> = upsert_nodes.iter().map(|n| &n.id).collect();
+
+        // Every edge that goes: the listed ones and those attached to a removed node.
+        let mut edge_ids = remove_edges;
+        for id in &remove_nodes {
+            edge_ids.extend(self.adjacency_index.get_all_edges(id));
+        }
+        edge_ids.sort_unstable();
+        edge_ids.dedup();
+
+        let exists_after = |id: &NodeId| {
+            upserted_nodes.contains(id)
+                || (self.nodes.contains_key(id) && !removed_nodes.contains(id))
+        };
+        for edge in &upsert_edges {
+            let missing = [&edge.from, &edge.to]
+                .into_iter()
+                .find(|id| !exists_after(id));
+            if let Some(id) = missing {
+                return Err(crate::error::GraphError::NodeNotFound(id.clone()));
+            }
+        }
+
+        #[cfg(feature = "storage")]
+        if let Some(storage) = &self.storage {
+            storage.apply_batch(&edge_ids, &remove_nodes, &upsert_nodes, &upsert_edges)?;
+        }
+
+        let mut summary = BatchSummary::default();
+        for id in &edge_ids {
+            if let Some((_, edge)) = self.edges.remove(id) {
+                self.edge_type_index.remove_edge(&edge);
+                self.adjacency_index.remove_edge(&edge);
+                summary.edges_removed += 1;
+            }
+        }
+        for id in &remove_nodes {
+            if let Some((_, node)) = self.nodes.remove(id) {
+                self.label_index.remove_node(&node);
+                self.property_index.remove_node(&node);
+                self.adjacency_index.forget_node(id);
+                summary.nodes_removed += 1;
+            }
+        }
+        for node in upsert_nodes {
+            if let Some(old) = self.nodes.get(&node.id).map(|n| n.clone()) {
+                self.label_index.remove_node(&old);
+                self.property_index.remove_node(&old);
+            }
+            self.label_index.add_node(&node);
+            self.property_index.add_node(&node);
+            self.nodes.insert(node.id.clone(), node);
+            summary.nodes_upserted += 1;
+        }
+        for edge in upsert_edges {
+            if let Some(old) = self.edges.get(&edge.id).map(|e| e.clone()) {
+                self.edge_type_index.remove_edge(&old);
+                self.adjacency_index.remove_edge(&old);
+            }
+            self.edge_type_index.add_edge(&edge);
+            self.adjacency_index.add_edge(&edge);
+            self.edges.insert(edge.id.clone(), edge);
+            summary.edges_upserted += 1;
+        }
+        Ok(summary)
     }
 
     /// Delete a node together with every edge that starts or ends at it.

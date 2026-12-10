@@ -3,6 +3,7 @@
 //! A high-performance graph database layer built on RuVector with Neo4j compatibility.
 //! Supports property graphs, hypergraphs, Cypher queries, ACID transactions, and distributed queries.
 
+pub mod batch;
 pub mod bm25;
 pub mod codegen;
 pub mod cypher;
@@ -31,6 +32,7 @@ pub mod hybrid;
 pub mod distributed;
 
 // Core type re-exports
+pub use batch::{BatchSummary, GraphBatch};
 pub use bm25::{Bm25Index, Bm25Params};
 pub use edge::{Edge, EdgeBuilder};
 pub use embed::{Embedder, HashEmbedder};
